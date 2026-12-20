@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "NN6141032",
+ "email": "ashlee71828@gmail.com",
+ "head": "8b7b313e85c74fbb49b69cca7d3e45fa555930dd",
+ "base": "b0660686fb6811c1a584f781e66d797672ebb721",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "8ffd33136b78036348c11e5020fccac8af04f7658515a2489056f4b9245d0758",
+ "questions": [
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 133,
+   "exercise": null,
+   "quote": "    srai    a2, a1, 31          # b < 0: multiply by -b, then negate",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "It reads a1, the second argument b, and writes a2. Shifting b right by 31 with the sign copied gives a mask: 0 when b is not negative, all ones when it is. The next two lines use that mask to turn a1 into |b|, and at label 9 the same mask negates the product in t0. a2 is a caller-saved argument register and quiz_mul16 has only two arguments, so the routine may overwrite it without saving it. The convention only asks it to leave s0 to s11 and sp as they were and to return the result in a0, and the routine touches no s register and never moves sp."
+  },
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 241,
+   "exercise": null,
+   "quote": "    srli    t6, a1, 11",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "It reads a1, which holds |b| after the lines above, and writes t6 with the bits of |b| from bit 11 up. An andi immediate only reaches bit 10, so the masks for bits 11 to 15 of the multiplier are taken from t6 later, while t1 and t2 hold the masks for bits 0 and 1. t6 is a temporary register that the caller does not expect to keep, so quiz_qmul15 can use it without saving it. What the routine must keep is s0 to s11 and sp, and it does not write any of them; the rounded result goes back in a0."
+  }
+ ],
+ "answered_at": "2026-12-21T05:26:28+0800"
+}

@@ -1,0 +1,57 @@
+{
+ "schema": 2,
+ "student": "NN6141032",
+ "email": "ashlee71828@gmail.com",
+ "head": "b0660686fb6811c1a584f781e66d797672ebb721",
+ "base": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "1dcffed6726e32375d499954abb4b85a8d400222a898042a01438aab241bc2d7",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 175,
+   "exercise": "2.3",
+   "quote": "    val difference = (shifted - divisor)(31, 0)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "This is the trial subtraction of one restoring-division step. `shifted` is `remainder` moved left by one bit, with the next dividend bit, `quotient(31)`, brought in at the bottom. The step subtracts `divisor` from that value. It has to start from `shifted`: `remainder - divisor` misses the new dividend bit, and DIVU 100 / 7 then gives quotient 0xF and remainder 0xFFFFFFEA instead of 0xE and 2. Swapping the operands (`divisor - shifted`) is also wrong: the same example ends with quotient 0xF and remainder 0x39.\nKeeping only bits 31..0 loses nothing. The result is used only when `fits` is true, and then 0 <= shifted - divisor < divisor < 2^32, so bit 32 is 0. When `fits` is false, the subtraction wraps around and the result is not used. The one-cycle divider writes `shifted(31, 0)` to `remainder` instead. The two-cycle divider stores `difference` in `trial_difference` in every first half, whether it fits or not. The second half uses it only when `trial_fits` is set. The slice also makes the value 32 bits wide, the same as `remainder` and `trial_difference`. `shifted(31, 0) - divisor` or `-&` would give the same 32 bits, because only the low bits are kept."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 278,
+   "exercise": "3.1",
+   "quote": "  io.csr.illegal := io.csr.cmd.valid && (!exists || (writes && read_only))",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "This line decides whether a CSR instruction raises an illegal-instruction exception. Example: `csrw mhartid, zero` (0xf1401073, which is csrrw x0, mhartid, x0). The CSR at 0xF14 exists, and its top two address bits, `addr(11, 10)`, are 0b11, so `read_only` is true. The op is Rw, so `writes` is true even though rd is x0 and the source is zero. The line gives 1, `io.csr.write` stays 0, and the core traps with mcause 2 and mtval 0xf1401073. `csrrs a1, mhartid, zero` reads the same CSR with rs1 = x0, so `writes` is false and the line gives 0: a legal read. `csrr a1, 0x7c0` gives 1 because `exists` is false.\nIf the line is always 0 (the no-illegal-csr mutant), `make test-riscv-tests` fails t3mi-illegal. At instruction 20 (pc 0x8000002c), the core treats the csrrw as a normal write to mhartid and goes on to 0x80000030. The golden model traps to 0x80000080 instead. The lockstep check reports that trap.valid and csr.valid differ. If the line were wrong in CsrFile itself, the CsrSpec tests for read-only and missing CSR addresses would fail too."
+  }
+ ],
+ "answered_at": "2026-12-21T03:28:16+0800"
+}
